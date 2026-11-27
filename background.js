@@ -1015,7 +1015,9 @@ async function findInterstitialTarget(Mod, u) {
  let resp;
  try {
   resp = await fetch(u, {
-   credentials: 'include',
+   // No cookies: the URL may come from an untrusted page (see cnl-captured),
+   // and 'include' would send the user's sessions, also to LAN addresses.
+   credentials: 'omit',
    redirect: 'follow',
    signal: AbortSignal.timeout(RESOLVE_FETCH_TIMEOUT_MS)
   });
@@ -1314,6 +1316,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
  // CNL captured from content script
  // ============================================================
  if (action === "cnl-captured") {
+  // This path is fed by window.postMessage from the page and can be forged by
+  // any site. Honour the Click'N'Load setting here too, like the webRequest
+  // path in onBeforeRequest does.
+  if (settings[STORAGE_KEYS.CLICKNLOAD_ACTIVE] === false) {
+   sendResponse({ status: 'cnl-disabled' });
+   return true;
+  }
   console.log("Background: CNL captured:", request.data);
   handleCnlCaptured(request.data, sender.tab);
   sendResponse({ status: 'cnl-received' });
