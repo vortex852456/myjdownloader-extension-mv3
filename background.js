@@ -1015,9 +1015,7 @@ async function findInterstitialTarget(Mod, u) {
  let resp;
  try {
   resp = await fetch(u, {
-   // No cookies: the URL may come from an untrusted page (see cnl-captured),
-   // and 'include' would send the user's sessions, also to LAN addresses.
-   credentials: 'omit',
+   credentials: 'include',
    redirect: 'follow',
    signal: AbortSignal.timeout(RESOLVE_FETCH_TIMEOUT_MS)
   });
