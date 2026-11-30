@@ -1316,13 +1316,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
  // CNL captured from content script
  // ============================================================
  if (action === "cnl-captured") {
-  // This path is fed by window.postMessage from the page and can be forged by
-  // any site. Honour the Click'N'Load setting here too, like the webRequest
-  // path in onBeforeRequest does.
-  if (settings[STORAGE_KEYS.CLICKNLOAD_ACTIVE] === false) {
-   sendResponse({ status: 'cnl-disabled' });
-   return true;
-  }
   console.log("Background: CNL captured:", request.data);
   handleCnlCaptured(request.data, sender.tab);
   sendResponse({ status: 'cnl-received' });
@@ -1657,6 +1650,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 // mechanism the official MyJDownloader extension uses for this exact case.
 async function handleCnlCaptured(cnlData, tab) {
  await queueReady;
+
+ // Drop everything while Click'N'Load is disabled. The message path is fed by
+ // window.postMessage and can be forged by any page. Read the stored value, not
+ // `settings`: that is still empty when the page itself woke the service worker.
+ const stored = await chrome.storage.local.get(STORAGE_KEYS.CLICKNLOAD_ACTIVE);
+ if (stored[STORAGE_KEYS.CLICKNLOAD_ACTIVE] === false) return;
 
  if (!tab || tab.id === undefined || tab.id === null) {
   console.error('Background: CNL captured but no tab context, dropping:', cnlData.url);
